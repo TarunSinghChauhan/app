@@ -1385,7 +1385,10 @@ function hideCount(){['visits','visits2'].forEach(function(id){var e=document.ge
     }
     ctx.globalAlpha=1;ctx.setTransform(1,0,0,1,0,0);
   }
+  /* applause: the whole crowd claps when a viewer arrives, and now and then afterwards */
+  var cStart=0,cDur=0,nextClap=0,lastBornC=-1;
   window.__crowdBubbles=function(){return bubs.length};
+  window.__crowdClap=function(){cStart=performance.now()};
   function frame(now){
     raf=requestAnimationFrame(frame);
     var d=prevT?now-prevT:16;prevT=now;ema=ema*.9+Math.min(d,200)*.1;
@@ -1393,6 +1396,7 @@ function hideCount(){['visits','visits2'].forEach(function(id){var e=document.ge
     if(now-lastDraw<(level>=2?50:33))return;lastDraw=now;
     var t=(now-t0)/1000,since=(now-born)/1000,per=Math.min(.02,2.4/Math.max(1,people.length)),made=0,M=reduce?.4:1,k,s,kx=U*dpr;
     scare=Math.max(0,scare-.033*1.1);
+    if(born!==lastBornC){lastBornC=born;cStart=now+120;for(k=0;k<people.length;k++)people[k].cc=0}   /* viewer arrived: everyone starts clapping, and keeps going */
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
     ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=INK;
     for(k=0;k<people.length;k++){
@@ -1411,7 +1415,19 @@ function hideCount(){['visits','visits2'].forEach(function(id){var e=document.ge
       ctx.drawImage(sp.a,ox-Math.round(50*kx),oy-Math.round(90*kx));
       if(wave){ctx.setTransform(kx,0,0,kx,ox,oy);ctx.lineWidth=Math.max(2.4,1.5/kx)*3;var wx=52+Math.sin(t*9)*7;ctx.beginPath();ctx.moveTo(34,20);ctx.lineTo(48,-8);ctx.lineTo(wx,-34);ctx.stroke();ctx.lineWidth=Math.max(2.4,1.5/kx);ell(wx,-40,7,7,'#fff',true);ctx.setTransform(1,0,0,1,0,0)}
       ctx.drawImage(sp.b,hx-Math.round(55*kx),oy-Math.round(100*kx));
-      var wide=scare>.25,open=wide||(p.talk&&Math.sin(t*7+p.ph)>.35)||(p.sayUntil>now&&Math.sin(t*9+p.ph)>0),blink=((t*.37+p.ph3)%1)<.035;
+      var tgt=(!reduce&&!wave&&scare<.1&&now>cStart+p.ph3*600)?1:0,cc=p.cc||0;cc+=(tgt-cc)*.16;p.cc=cc;var ci=cc<.02?0:cc;
+      if(ci>.02){   /* clapping: forearms come up, hands meet in front of the chest */
+        ctx.setTransform(kx,0,0,kx,ox,oy);
+        var cph=(t*2.9+.25*Math.sin(t*.7)+p.ph3*.6)*Math.PI*2,cl=Math.pow((1+Math.cos(cph))/2,1.3),cg=3+cl*20,
+            chx=ci*cg+(1-ci)*40,chy=ci*-9+(1-ci)*28,cex=ci*43+(1-ci)*44,cey=ci*8+(1-ci)*20,cs;
+        ctx.lineWidth=Math.max(2.4,1.5/kx)*3;
+        for(cs=-1;cs<=1;cs+=2){ctx.beginPath();ctx.moveTo(cs*34,22);ctx.lineTo(cs*cex,cey);ctx.lineTo(cs*chx,chy);ctx.stroke()}
+        ctx.lineWidth=Math.max(2.4,1.5/kx);
+        for(cs=-1;cs<=1;cs+=2)ell(cs*chx,chy,8,8,'#fff',true);
+        if(ci>.7&&cl<.12){ctx.lineWidth=Math.max(2,1.2/kx)*1.8;ctx.beginPath();ctx.moveTo(0,-22);ctx.lineTo(0,-33);ctx.moveTo(-10,-19);ctx.lineTo(-18,-28);ctx.moveTo(10,-19);ctx.lineTo(18,-28);ctx.stroke()}
+        ctx.setTransform(1,0,0,1,0,0);
+      }
+      var wide=scare>.25,open=wide||(p.talk&&Math.sin(t*7+p.ph)>.35)||(p.sayUntil>now&&Math.sin(t*9+p.ph)>0)||(ci>.6&&p.talk&&Math.sin(t*5+p.ph)>-.25),blink=((t*.37+p.ph3)%1)<.035;
       if((blink||wide||open)&&!(p.glasses===2&&!open)){
         ctx.setTransform(kx,0,0,kx,hx,oy);ctx.lineWidth=Math.max(2.4,1.5/kx);
         if(p.glasses!==2){
@@ -1460,9 +1476,9 @@ function hideCount(){['visits','visits2'].forEach(function(id){var e=document.ge
   if('IntersectionObserver' in window){new IntersectionObserver(function(es){visible=es[0].isIntersecting;if(visible){born=performance.now();start()}else stop()},{threshold:.05}).observe(sec)}else{visible=true}
   document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else start()});
   labelFor(0);
-  /* fixed crowd of 100 - no longer tied to the visitor counter */
+  /* fixed crowd of 50 - no longer tied to the visitor counter */
   var __seen=false;try{__seen=sessionStorage.getItem('v_counted')==='1'}catch(e){}
-  window.__crowdSet(100,!__seen);
+  window.__crowdSet(50,!__seen);
 })();
 </script>
 
