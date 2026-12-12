@@ -1306,7 +1306,8 @@ function hideCount(){['visits','visits2'].forEach(function(id){var e=document.ge
     var n=Math.min(N,MAXN),maxH=Math.min(340,Math.max(230,innerHeight*.5)),best=null,s,c,rows,step,h;
     if(!n){cv.style.height='0px';cv.width=1;cv.height=1;people=[];return}
     for(s=96;s>=36;s-=4){c=Math.max(1,Math.floor(W/(s*.62)));rows=Math.ceil(n/c);step=s*.42;h=(rows-1)*step+s*1.42;if(h<=maxH||s===36){best={s:s,c:c,rows:rows,step:step,h:h};break}}
-    U=best.s/100;Hh=Math.round(best.h);Q=Math.min(dpr,1.5);var key=U.toFixed(3)+'|'+Q;if(key!==spKey){sprites={};spKey=key}
+    U=best.s/100;var BUB=(reduce||level>=2)?0:Math.round(clamp(40+U*46,56,84));   /* headroom above the crowd so greeting bubbles always have room */
+    Hh=Math.round(best.h)+BUB;Q=Math.min(dpr,1.5);var key=U.toFixed(3)+'|'+Q;if(key!==spKey){sprites={};spKey=key}
     cv.style.height=Hh+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr);
     var order=[],j;for(j=0;j<best.c;j++)order.push(j);order.sort(function(a,b){return Math.abs(a-(best.c-1)/2)-Math.abs(b-(best.c-1)/2)||a-b});
     var sp=W/best.c;people=[];
