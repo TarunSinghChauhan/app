@@ -1386,10 +1386,7 @@ function hideCount(){['visits','visits2'].forEach(function(id){var e=document.ge
     }
     ctx.globalAlpha=1;ctx.setTransform(1,0,0,1,0,0);
   }
-  /* applause: the whole crowd claps when a viewer arrives, and now and then afterwards */
-  var cStart=0,cDur=0,nextClap=0,lastBornC=-1;
   window.__crowdBubbles=function(){return bubs.length};
-  window.__crowdClap=function(){cStart=performance.now()};
   function frame(now){
     raf=requestAnimationFrame(frame);
     var d=prevT?now-prevT:16;prevT=now;ema=ema*.9+Math.min(d,200)*.1;
@@ -1397,7 +1394,6 @@ function hideCount(){['visits','visits2'].forEach(function(id){var e=document.ge
     if(now-lastDraw<(level>=2?50:33))return;lastDraw=now;
     var t=(now-t0)/1000,since=(now-born)/1000,per=Math.min(.02,2.4/Math.max(1,people.length)),made=0,M=reduce?.4:1,k,s,kx=U*dpr;
     scare=Math.max(0,scare-.033*1.1);
-    if(born!==lastBornC){lastBornC=born;cStart=now+120;for(k=0;k<people.length;k++)people[k].cc=0}   /* viewer arrived: everyone starts clapping, and keeps going */
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
     ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=INK;
     for(k=0;k<people.length;k++){
@@ -1406,29 +1402,34 @@ function hideCount(){['visits','visits2'].forEach(function(id){var e=document.ge
       var e=a<1?clamp(1+2.70158*Math.pow(a-1,3)+1.70158*Math.pow(a-1,2),.2,1.12):1,rise=(1-clamp(a*1.6,0,1))*60*U,
           walk=Math.sin(t*p.dsp+p.ph2),stp=Math.abs(Math.sin(t*p.dsp*5+p.ph))*3.2,fw=Math.sin(t*2.4-p.row*.55),
           bob=(Math.sin(t*p.sp*3+p.ph)*p.amp-stp+fw*3.2)*M,sway=(Math.sin(t*p.sp*1.4+p.ph2)*.07+(p.dance?Math.sin(t*6+p.ph)*.06:0))*M,
-          hq=(t*.28+p.ph3*.7)%1,hopk=hq<.07?Math.sin(hq/.07*Math.PI)*9*M:0,hop=scare>0?-scare*(Math.sin(t*16+p.ph)*.5+.5)*14:-hopk,
-          wave=(fresh&&p.i===N-1&&since<9)||(p.waver&&((t*.22+p.ph3)%1)<.3)||(p.sayUntil>now);
+          hq=(t*.28+p.ph3*.7)%1,hopk=hq<.07?Math.sin(hq/.07*Math.PI)*9*M:0,hop=scare>0?-scare*(Math.sin(t*16+p.ph)*.5+.5)*14:-hopk;
       var ox=Math.round((p.x+walk*p.dr*M*U)*dpr),oy=Math.round((p.y+rise+(bob+hop)*U)*dpr),hx=ox+Math.round(sway*38*kx);p.cx=ox/dpr;p.cy=oy/dpr;
       ctx.setTransform(1,0,0,1,0,0);
       if(e<1){ /* pop-in: the only scaled draws, and only for half a second per person */
         ctx.drawImage(sp.a,Math.round(ox-50*kx*e),Math.round(oy-90*kx*e),Math.round(sp.a.width*e),Math.round(sp.a.height*e));
         ctx.drawImage(sp.b,Math.round(hx-55*kx*e),Math.round(oy-100*kx*e),Math.round(sp.b.width*e),Math.round(sp.b.height*e));continue}
       ctx.drawImage(sp.a,ox-Math.round(50*kx),oy-Math.round(90*kx));
-      if(wave){ctx.setTransform(kx,0,0,kx,ox,oy);ctx.lineWidth=Math.max(2.4,1.5/kx)*3;var wx=52+Math.sin(t*9)*7;ctx.beginPath();ctx.moveTo(34,20);ctx.lineTo(48,-8);ctx.lineTo(wx,-34);ctx.stroke();ctx.lineWidth=Math.max(2.4,1.5/kx);ell(wx,-40,7,7,'#fff',true);ctx.setTransform(1,0,0,1,0,0)}
       ctx.drawImage(sp.b,hx-Math.round(55*kx),oy-Math.round(100*kx));
-      var tgt=(!reduce&&!wave&&scare<.1&&now>cStart+p.ph3*600)?1:0,cc=p.cc||0;cc+=(tgt-cc)*.16;p.cc=cc;var ci=cc<.02?0:cc;
-      if(ci>.02){   /* clapping: forearms come up, hands meet in front of the chest */
-        ctx.setTransform(kx,0,0,kx,ox,oy);
-        var cph=(t*2.9+.25*Math.sin(t*.7)+p.ph3*.6)*Math.PI*2,cl=Math.pow((1+Math.cos(cph))/2,1.3),cg=3+cl*20,
-            chx=ci*cg+(1-ci)*40,chy=ci*-9+(1-ci)*28,cex=ci*43+(1-ci)*44,cey=ci*8+(1-ci)*20,cs;
-        ctx.lineWidth=Math.max(2.4,1.5/kx)*3;
-        for(cs=-1;cs<=1;cs+=2){ctx.beginPath();ctx.moveTo(cs*34,22);ctx.lineTo(cs*cex,cey);ctx.lineTo(cs*chx,chy);ctx.stroke()}
-        ctx.lineWidth=Math.max(2.4,1.5/kx);
-        for(cs=-1;cs<=1;cs+=2)ell(cs*chx,chy,8,8,'#fff',true);
-        if(ci>.7&&cl<.12){ctx.lineWidth=Math.max(2,1.2/kx)*1.8;ctx.beginPath();ctx.moveTo(0,-22);ctx.lineTo(0,-33);ctx.moveTo(-10,-19);ctx.lineTo(-18,-28);ctx.moveTo(10,-19);ctx.lineTo(18,-28);ctx.stroke()}
+      /* waving: everyone raises one hand to the viewer, each at their own pace; arms drop when the crowd is scared */
+      var tgt=scare<.1?1:0,wv=p.wv||0;wv+=(tgt-wv)*.16;p.wv=wv;
+      if(wv>.02){
+        var sd=p.ph3<5?1:-1,swing=reduce?.25:Math.sin(t*(5+p.sp)+p.ph)*.5,
+            exw=44+wv*6,eyw=28-wv*30,ang=swing*wv,len=16+wv*16,
+            hxw=exw+Math.sin(ang)*len,hyw=eyw-Math.cos(ang)*len,lwd=Math.max(2.4,1.5/kx),f;
+        ctx.setTransform(kx*sd,0,0,kx,ox,oy);
+        ctx.beginPath();ctx.moveTo(34,22);ctx.lineTo(exw,eyw);ctx.lineTo(hxw,hyw);
+        ctx.strokeStyle='#fff';ctx.lineWidth=lwd*5;ctx.stroke();ctx.strokeStyle=INK;ctx.lineWidth=lwd*3;ctx.stroke();
+        /* open cartoon hand: ink pass first, white pass on top, so fingers and palm merge into one clean outline */
+        ctx.translate(hxw,hyw);ctx.rotate(ang*1.3);
+        var F=[[-5.4,-3,-8.6,-14.5],[-1.9,-4,-2.9,-18],[1.9,-4,2.9,-18.5],[5.4,-3,8.4,-15],[-5,3,-13,-3.5]];
+        for(f=0;f<5;f++){ctx.beginPath();ctx.moveTo(F[f][0],F[f][1]);ctx.lineTo(F[f][2],F[f][3]);ctx.strokeStyle=INK;ctx.lineWidth=4.2+lwd*2;ctx.stroke()}
+        ctx.strokeStyle=INK;ctx.lineWidth=lwd*2;ell(0,1,8,8.5,'#fff',true);
+        for(f=0;f<5;f++){ctx.beginPath();ctx.moveTo(F[f][0],F[f][1]);ctx.lineTo(F[f][2],F[f][3]);ctx.strokeStyle='#fff';ctx.lineWidth=4.2;ctx.stroke()}
+        ell(0,1,8,8.5,'#fff');
+        ctx.beginPath();ctx.arc(-6,5,7,-1.1,-.15);ctx.strokeStyle=INK;ctx.lineWidth=lwd*.6;ctx.stroke();
         ctx.setTransform(1,0,0,1,0,0);
       }
-      var wide=scare>.25,open=wide||(p.talk&&Math.sin(t*7+p.ph)>.35)||(p.sayUntil>now&&Math.sin(t*9+p.ph)>0)||(ci>.6&&p.talk&&Math.sin(t*5+p.ph)>-.25),blink=((t*.37+p.ph3)%1)<.035;
+      var wide=scare>.25,open=wide||(p.talk&&Math.sin(t*7+p.ph)>.35)||(p.sayUntil>now&&Math.sin(t*9+p.ph)>0),blink=((t*.37+p.ph3)%1)<.035;
       if((blink||wide||open)&&!(p.glasses===2&&!open)){
         ctx.setTransform(kx,0,0,kx,hx,oy);ctx.lineWidth=Math.max(2.4,1.5/kx);
         if(p.glasses!==2){
@@ -1450,7 +1451,7 @@ function hideCount(){['visits','visits2'].forEach(function(id){var e=document.ge
   window.__crowdSet=function(n,isNew){
     n=Math.max(0,Math.floor(Number(n)||0));if(n===N&&counted)return;
     var grew=counted&&n>N;N=n;counted=true;fresh=!!isNew;
-    labelFor(N);sub.textContent=fresh&&N>0?'the one waving is you':'';
+    labelFor(N);sub.textContent='';
     layout();if(!grew)born=0;
     try{localStorage.setItem('crowdN',String(N))}catch(e){}
     if(visible){born=performance.now();start()}
